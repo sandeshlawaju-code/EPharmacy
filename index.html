@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mega Pharmacy MS - Professional Edition</title>
+
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+    <style>
+        :root{--primary:#0f4c81;--secondary:#16a34a;--bg:#f1f5f9;--accent:#e11d48}
+        body{margin:0;font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;background:var(--bg)}
+        .page{display:none;padding:20px;max-width:1200px;margin:auto}
+        .page.active{display:block}
+        
+        nav{display:none;justify-content:space-between;background:linear-gradient(90deg,var(--primary),#0c3a63);color:white;padding:14px;position:sticky;top:0;z-index:100}
+        nav button{background:none;border:none;color:white;margin-left:12px;cursor:pointer;font-weight:600}
+        
+        .card{background:white;padding:20px;border-radius:10px;margin-bottom:20px;box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1)}
+        .grid{display:grid;grid-template-columns: 1fr 1fr; gap:20px}
+        
+        input,select,textarea{padding:10px;margin:5px 0;border-radius:6px;border:1px solid #ddd;width:100%;box-sizing:border-box}
+        button{background:var(--secondary);color:white;border:none;padding:10px 18px;border-radius:6px;cursor:pointer;font-weight:bold}
+        button:hover{opacity:0.9}
+        
+        table{width:100%;border-collapse:collapse;margin-top:10px}
+        th,td{border:1px solid #eee;padding:12px;text-align:left}
+        th{background:#f8fafc;color:var(--primary)}
+        
+        .thumb{width:40px;height:40px;border-radius:6px;object-fit:cover}
+        .badge{padding:4px 8px;border-radius:4px;font-size:12px;font-weight:bold;background:#dcfce7;color:#166534}
+        .total-section{text-align:right;font-size:1.2rem;margin-top:10px}
+    </style>
+</head>
+
+<body>
+
+<div id="loginScreen" style="height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0f4c81,#16a34a)">
+    <div class="card" style="width:350px;text-align:center">
+        <h2>🏥 Mega Pharmacy</h2>
+        <input id="userInp" placeholder="Username">
+        <input id="passInp" type="password" placeholder="Password">
+        <select id="roleInp">
+            <option value="admin">Admin</option>
+            <option value="staff">Staff</option>
+        </select><br><br>
+        <button onclick="handleLogin()" style="width:100%">Login</button>
+    </div>
+</div>
+
+<nav id="navbar">
+    <b id="navBrand">🏥 Mega Pharmacy</b>
+    <div>
+        <button onclick="showPage('inventory')">Inventory</button>
+        <button onclick="showPage('billing')">Billing</button>
+        <button onclick="showPage('salesHistory')">Sales History</button>
+        <button onclick="showPage('revenue')">Revenue</button>
+        <button onclick="showPage('settings')">Settings</button>
+        <button onclick="logout()" style="color:#fca5a5">Logout</button>
+    </div>
+</nav>
+
+<div id="inventory" class="page">
+    <h2>Inventory Management</h2>
+    <div class="card">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+            <input id="medName" placeholder="Medicine Name">
+            <input id="medPhoto" placeholder="Image URL (optional)">
+            <input id="medCost" type="number" placeholder="Cost Price">
+            <input id="medPrice" type="number" placeholder="Selling Price">
+            <input id="medQty" type="number" placeholder="Quantity">
+            <input id="medExp" type="date">
+        </div>
+        <button onclick="addMed()" style="margin-top:10px">+ Add to Stock</button>
+    </div>
+
+    <div class="card">
+        <table>
+            <thead>
+                <tr><th>Photo</th><th>Name</th><th>Price</th><th>Stock</th><th>Expiry</th></tr>
+            </thead>
+            <tbody id="invTableBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<div id="billing" class="page">
+    <h2>New Invoice</h2>
+    <div class="grid">
+        <div class="card">
+            <h3>1. Select Medicine</h3>
+            <input id="billSearch" placeholder="Search medicine..." onkeyup="filterBillingMeds()">
+            <select id="billMedSelect" size="5"></select>
+            <input id="billQty" type="number" value="1" min="1">
+            <button onclick="addToBill()" style="width:100%">Add to Cart</button>
+        </div>
+        
+        <div class="card">
+            <h3>2. Customer Details</h3>
+            <input id="custName" placeholder="Customer Name">
+            <input id="custPhone" placeholder="Contact Number">
+            <textarea id="custAddress" placeholder="Address" rows="2"></textarea>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>3. Cart Items</h3>
+        <table>
+            <thead><tr><th>Item</th><th>Qty</th><th>Unit Price</th><th>Total</th></tr></thead>
+            <tbody id="billItemsBody"></tbody>
+        </table>
+        <div class="total-section">
+            Total Amount: <b>Rs <span id="billTotal">0</span></b>
+        </div>
+        <button onclick="finalizeBill()" style="background:var(--primary);width:100%;margin-top:15px;padding:15px">Finalize & Print Bill</button>
+    </div>
+</div>
+
+<div id="salesHistory" class="page">
+    <h2>Sales History</h2>
+    <div class="card">
+        <table>
+            <thead>
+                <tr><th>Date</th><th>Medicine</th><th>Qty</th><th>Customer</th><th>Contact</th><th>Revenue</th></tr>
+            </thead>
+            <tbody id="salesTableBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<div id="revenue" class="page">
+    <h2>Financial Overview</h2>
+    <div class="grid">
+        <div class="card" style="border-left:5px solid var(--secondary)">
+            <h4>Total Sales</h4>
+            <h1 id="revSales">0</h1>
+        </div>
+        <div class="card" style="border-left:5px solid var(--primary)">
+            <h4>Total Profit</h4>
+            <h1 id="revProfit">0</h1>
+        </div>
+    </div>
+</div>
+
+<div id="settings" class="page">
+    <div class="card" style="max-width:400px">
+        <h3>Change Password</h3>
+        <select id="pwdUser">
+            <option value="admin">Admin</option>
+            <option value="staff1">Staff</option>
+        </select>
+        <input id="oldPwd" type="password" placeholder="Old Password">
+        <input id="newPwd" type="password" placeholder="New Password">
+        <button onclick="changePassword()" style="width:100%">Update Password</button>
+    </div>
+</div>
+
+<script>
+/* 🔥 CONFIGURATION */
+const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_PROJECT.firebaseapp.com",
+    projectId: "YOUR_PROJECT_ID",
+    storageBucket: "YOUR_PROJECT.appspot.com",
+    messagingSenderId: "YOUR_SENDER_ID",
+    appId: "YOUR_APP_ID"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+/* LOCAL DATA */
+const users = [
+    {username:"admin", password:"admin2026", role:"admin"},
+    {username:"staff1", password:"staff001", role:"staff"}
+];
+
+let inventory = [], activeBill = [], billTotalVal = 0;
+
+/* AUTHENTICATION */
+function handleLogin(){
+    let u=userInp.value, p=passInp.value, r=roleInp.value;
+    let ok=users.find(x=>x.username===u && x.password===p && x.role===r);
+    if(!ok) return alert("Invalid credentials");
+    
+    loginScreen.style.display="none";
+    navbar.style.display="flex";
+    loadInventory();
+    showPage("inventory");
+}
+
+function logout(){ location.reload(); }
+
+/* NAVIGATION */
+function showPage(id){
+    document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+    if(id==="revenue") loadRevenue();
+    if(id==="salesHistory") loadSalesHistory();
+}
+
+/* INVENTORY LOGIC */
+async function addMed(){
+    let m = {
+        name: medName.value,
+        photo: medPhoto.value || "https://cdn-icons-png.flaticon.com/512/883/883356.png",
+        cost: +medCost.value,
+        price: +medPrice.value,
+        qty: +medQty.value,
+        exp: medExp.value
+    };
+    if(!m.name || !m.price) return alert("Fill required fields");
+    await db.collection("inventory").add(m);
+    alert("Medicine added!");
+    loadInventory();
+}
+
+async function loadInventory(){
+    inventory = [];
+    let snap = await db.collection("inventory").get();
+    snap.forEach(d => inventory.push({id:d.id, ...d.data()}));
+    refreshUI();
+}
+
+function refreshUI(){
+    invTableBody.innerHTML = "";
+    billMedSelect.innerHTML = "";
+    inventory.forEach(m => {
+        invTableBody.innerHTML += `
+            <tr>
+                <td><img src="${m.photo}" class="thumb"></td>
+                <td>${m.name}</td>
+                <td>Rs ${m.price}</td>
+                <td>${m.qty}</td>
+                <td><span class="badge">${m.exp}</span></td>
+            </tr>`;
+        if(m.qty > 0) billMedSelect.innerHTML += `<option value="${m.id}">${m.name} (Stock: ${m.qty})</option>`;
+    });
+}
+
+function filterBillingMeds(){
+    let s = billSearch.value.toLowerCase();
+    billMedSelect.innerHTML = "";
+    inventory.filter(m => m.name.toLowerCase().includes(s) && m.qty > 0)
+    .forEach(m => billMedSelect.innerHTML += `<option value="${m.id}">${m.name} (Stock: ${m.qty})</option>`);
+}
+
+/* BILLING LOGIC */
+function addToBill(){
+    let m = inventory.find(x => x.id === billMedSelect.value);
+    let q = +billQty.value;
+    
+    if(!m) return alert("Select a medicine");
+    if(m.qty < q) return alert("Insufficient stock!");
+
+    let lineTotal = q * m.price;
+    billTotalVal += lineTotal;
+    
+    activeBill.push({ m, q, t: lineTotal });
+    
+    billItemsBody.innerHTML += `
+        <tr>
+            <td>${m.name}</td>
+            <td>${q}</td>
+            <td>${m.price}</td>
+            <td>${lineTotal}</td>
+        </tr>`;
+    
+    document.getElementById('billTotal').innerText = billTotalVal;
+}
+
+async function finalizeBill(){
+    const cName = custName.value;
+    const cPhone = custPhone.value;
+    const cAddr = custAddress.value;
+
+    if(!cName || !cPhone) return alert("Customer name and contact are required");
+    if(activeBill.length === 0) return alert("Cart is empty");
+
+    for(let item of activeBill){
+        // 1. Record Sale
+        await db.collection("sales").add({
+            name: item.m.name,
+            revenue: item.t,
+            profit: (item.m.price - item.m.cost) * item.q,
+            qty: item.q,
+            customer: cName,
+            phone: cPhone,
+            address: cAddr,
+            date: new Date().toISOString()
+        });
+
+        // 2. Update Firestore Stock
+        const medRef = db.collection("inventory").doc(item.m.id);
+        await medRef.update({
+            qty: firebase.firestore.FieldValue.increment(-item.q)
+        });
+    }
+
+    alert("Transaction Completed!");
+    
+    // Reset
+    activeBill = [];
+    billTotalVal = 0;
+    billItemsBody.innerHTML = "";
+    document.getElementById('billTotal').innerText = "0";
+    custName.value = ""; custPhone.value = ""; custAddress.value = "";
+    loadInventory();
+}
+
+/* DATA VISUALIZATION */
+async function loadSalesHistory(){
+    salesTableBody.innerHTML = "Fetching data...";
+    let snap = await db.collection("sales").orderBy("date", "desc").get();
+    salesTableBody.innerHTML = "";
+
+    snap.forEach(doc => {
+        let d = doc.data();
+        let date = new Date(d.date).toLocaleDateString();
+        salesTableBody.innerHTML += `
+            <tr>
+                <td>${date}</td>
+                <td>${d.name}</td>
+                <td>${d.qty}</td>
+                <td>${d.customer}</td>
+                <td>${d.phone}</td>
+                <td>Rs ${d.revenue}</td>
+            </tr>`;
+    });
+}
+
+async function loadRevenue(){
+    let snap = await db.collection("sales").get();
+    let sales = 0, profit = 0;
+    snap.forEach(d => {
+        sales += d.data().revenue;
+        profit += d.data().profit;
+    });
+    revSales.innerText = "Rs " + sales;
+    revProfit.innerText = "Rs " + profit;
+}
+
+function changePassword(){
+    let u=pwdUser.value, oldP=oldPwd.value, newP=newPwd.value;
+    let user=users.find(x=>x.username===u);
+    if(!user || user.password!==oldP) return alert("Old password incorrect");
+    user.password=newP;
+    alert("Password updated for " + u);
+}
+</script>
+
+</body>
+</html>
